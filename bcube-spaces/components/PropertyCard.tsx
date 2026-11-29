@@ -21,7 +21,7 @@ export default function PropertyCard({ property: p, showDescription = false, pri
           <span className="rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-ink backdrop-blur">{p.category.name}</span>
           {p.is_demo && <span className="rounded-full bg-gold-500 px-3 py-1 text-[10px] font-bold tracking-wider text-ink">SAMPLE LISTING</span>}
         </div>
-        <p className="absolute bottom-4 left-4 font-display text-2xl text-white drop-shadow">{priceText(p)}</p>
+        <p className="absolute bottom-4 left-4 rounded-full bg-ink/85 px-4 py-1.5 text-lg font-bold tracking-tight text-white shadow-lg ring-1 ring-gold-500/60 backdrop-blur-sm">{priceText(p)}</p>
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <Link href={href}>
