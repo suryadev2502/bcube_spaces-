@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { getAdmin } from "@/lib/admin";
-import { PROPERTY_SELECT } from "@/lib/data";
+import { normalize, PROPERTY_SELECT } from "@/lib/data";
 import PageHeader from "@/components/admin/PageHeader";
 import PropertyForm from "@/components/admin/PropertyForm";
 import type { Property } from "@/lib/types";
@@ -15,8 +15,7 @@ export default async function EditProperty({ params }: { params: Promise<{ id: s
     supabase.from("categories").select("*").order("sort_order"),
   ]);
   if (!property) notFound();
-  const p = property as Property;
-  p.images = [...(p.images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+  const p = normalize(property as Property);
   return (
     <>
       <PageHeader title="Edit property" subtitle={p.title} />

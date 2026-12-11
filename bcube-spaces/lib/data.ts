@@ -8,18 +8,30 @@ import { demoCategories, demoLocations, demoProperties, demoSettings } from "./d
 import type { Category, Location, LocationWithCount, MapLayer, Property, SearchParams, SiteSettings } from "./types";
 
 export const PROPERTY_SELECT =
-  "*, location:locations(id,name,slug,zone), category:categories(id,name,slug,grp), images:property_images(id,url,storage_path,alt,sort_order)";
+  "*, location:locations(id,name,slug,zone), category:categories(id,name,slug,grp), images:property_images(id,url,storage_path,alt,sort_order,kind)";
 
-function normalize(p: Property): Property {
+const n = (v: unknown) => (v == null ? null : Number(v));
+
+/** Cleans up a database row: numbers, empty lists, and splits photos from floor plans. */
+export function normalize(p: Property): Property {
+  const all = [...(p.images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   return {
     ...p,
-    price: p.price == null ? null : Number(p.price),
-    size_value: p.size_value == null ? null : Number(p.size_value),
-    size_sqyd: p.size_sqyd == null ? null : Number(p.size_sqyd),
+    price: n(p.price),
+    price_max: n(p.price_max),
+    size_value: n(p.size_value),
+    size_max: n(p.size_max),
+    size_sqyd: n(p.size_sqyd),
+    size_max_sqyd: n(p.size_max_sqyd),
+    rate: n(p.rate),
+    rate_max: n(p.rate_max),
+    rate_unit: p.rate_unit ?? null,
+    videos: Array.isArray(p.videos) ? p.videos : [],
     amenities: p.amenities ?? [],
     landmarks: p.landmarks ?? [],
     connectivity: p.connectivity ?? [],
-    images: [...(p.images ?? [])].sort((a, b) => a.sort_order - b.sort_order),
+    images: all.filter((i) => i.kind !== "floor_plan"),
+    floor_plans: all.filter((i) => i.kind === "floor_plan"),
   };
 }
 
@@ -138,19 +150,11 @@ export async function searchProperties(params: SearchParams): Promise<Property[]
     results = demoProperties;
     if (loc) results = results.filter((p) => p.location_id === loc.id);
     if (catIds) results = results.filter((p) => catIds.includes(p.category_id));
-    if (min != null) results = results.filter((p) => p.price != null && p.price >= min);
-    if (max != null) results = results.filter((p) => p.price != null && p.price <= max);
-    if (minSize != null) results = results.filter((p) => p.size_sqyd != null && p.size_sqyd >= minSize);
-    if (maxSize != null) results = results.filter((p) => p.size_sqyd != null && p.size_sqyd <= maxSize);
     if (q) results = results.filter((p) => [p.title, p.location.name, p.category.name, p.short_description ?? ""].some((s) => s.toLowerCase().includes(q)));
   } else {
     let query = createPublicClient().from("properties").select(PROPERTY_SELECT).eq("is_published", true);
     if (loc) query = query.eq("location_id", loc.id);
     if (catIds) query = query.in("category_id", catIds.length ? catIds : ["00000000-0000-0000-0000-000000000000"]);
-    if (min != null) query = query.gte("price", min);
-    if (max != null) query = query.lte("price", max);
-    if (minSize != null) query = query.gte("size_sqyd", minSize);
-    if (maxSize != null) query = query.lte("size_sqyd", maxSize);
     if (q) {
       const safe = q.replace(/[%,()*\\"]/g, " ").trim();
       const locIds = locations.filter((l) => l.name.toLowerCase().includes(safe)).map((l) => l.id);
@@ -165,6 +169,15 @@ export async function searchProperties(params: SearchParams): Promise<Property[]
     if (error) logError("searchProperties", error);
     results = (data ?? []).map(normalize);
   }
+
+  // Budget & size: a listing matches if its range overlaps the visitor's range.
+  const overlaps = (lo: number | null, hi: number | null, fMin?: number, fMax?: number) => {
+    if (fMin == null && fMax == null) return true;
+    const a = lo ?? hi, b = hi ?? lo;
+    if (a == null || b == null) return false; // undisclosed → excluded from budget/size searches
+    return (fMax == null || a <= fMax) && (fMin == null || b >= fMin);
+  };
+  results = results.filter((p) => overlaps(p.price, p.price_max, min, max) && overlaps(p.size_sqyd, p.size_max_sqyd, minSize, maxSize));
 
   const sorted = [...results];
   if (params.sort === "price_asc" || params.sort === "price_desc") {

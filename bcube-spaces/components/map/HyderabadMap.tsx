@@ -73,7 +73,7 @@ export default function HyderabadMap({ locations, layers, height = "h-[480px] sm
         {/* ---------- Side panel ---------- */}
         <aside className={`order-2 flex flex-col border-ink/5 lg:order-1 lg:border-r ${fullscreen ? "max-h-[40vh]" : "max-h-[460px]"} lg:h-0 lg:max-h-none lg:min-h-full`}>
           <div className="relative border-b border-ink/5 p-4">
-            <label className="flex items-center gap-3 rounded-full bg-stone-100 px-4 py-3 focus-within:ring-2 focus-within:ring-gold-300">
+            <label className="flex items-center gap-3 rounded-full bg-stone-100 px-4 py-3 focus-within:bg-white focus-within:ring-1 focus-within:ring-stone-300">
               <Search className="h-4 w-4 text-gold-600" />
               <input
                 value={query}
@@ -82,7 +82,7 @@ export default function HyderabadMap({ locations, layers, height = "h-[480px] sm
                   if (e.key === "Enter" && results[0]) pick(results[0]);
                 }}
                 placeholder="Search a location…"
-                className="w-full bg-transparent text-sm outline-none"
+                className="bare-input w-full bg-transparent text-sm"
                 aria-label="Search location on map"
               />
               {query && (

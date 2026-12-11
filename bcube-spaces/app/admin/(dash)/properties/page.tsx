@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Eye, EyeOff, Pencil, Star, Trash2 } from "lucide-react";
 import { getAdmin } from "@/lib/admin";
-import { PROPERTY_SELECT } from "@/lib/data";
+import { normalize, PROPERTY_SELECT } from "@/lib/data";
 import { priceText } from "@/lib/format";
 import PageHeader from "@/components/admin/PageHeader";
 import ConfirmButton from "@/components/admin/ConfirmButton";
@@ -17,7 +17,7 @@ export default async function AdminProperties({ searchParams }: { searchParams: 
   if (sp.q) query = query.ilike("title", `%${sp.q.replace(/[%,()]/g, " ")}%`);
   if (sp.demo) query = query.eq("is_demo", true);
   const { data, error } = await query;
-  const rows = (data ?? []) as Property[];
+  const rows = ((data ?? []) as Property[]).map(normalize);
 
   return (
     <>
@@ -27,7 +27,7 @@ export default async function AdminProperties({ searchParams }: { searchParams: 
       <div className="card overflow-hidden">
         <ul className="divide-y divide-stone-100">
           {rows.map((p) => {
-            const img = [...(p.images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0];
+            const img = p.images[0];
             return (
               <li key={p.id} className="flex flex-wrap items-center gap-4 p-4 sm:flex-nowrap">
                 <div className="relative h-16 w-24 flex-none overflow-hidden rounded-lg bg-stone-200">

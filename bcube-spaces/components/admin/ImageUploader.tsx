@@ -6,10 +6,8 @@ import { STORAGE_BUCKET } from "@/lib/config";
 
 export interface UploadedImage { url: string; storage_path: string | null; alt?: string | null }
 
-const MAX_DIM = 2400;
-
 /** Downscales very large photos in the browser before upload (faster pages, smaller storage). */
-async function prepare(file: File): Promise<Blob> {
+async function prepare(file: File, MAX_DIM = 2400): Promise<Blob> {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml" || file.type === "image/gif") return file;
   try {
     const bmp = await createImageBitmap(file);
@@ -25,9 +23,9 @@ async function prepare(file: File): Promise<Blob> {
   }
 }
 
-async function upload(file: File, folder: string): Promise<UploadedImage> {
+async function upload(file: File, folder: string, maxDim?: number): Promise<UploadedImage> {
   const supabase = createBrowserSupabase();
-  const blob = await prepare(file);
+  const blob = await prepare(file, maxDim);
   const ext = blob.type === "image/jpeg" ? "jpg" : (file.name.split(".").pop() || "jpg").toLowerCase();
   const path = `${folder}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(path, blob, { contentType: blob.type || file.type, cacheControl: "31536000" });
@@ -37,7 +35,7 @@ async function upload(file: File, folder: string): Promise<UploadedImage> {
 }
 
 /** Multi-image gallery uploader. Writes the ordered list as JSON into a hidden input. */
-export function GalleryUploader({ name, initial, folder = "properties" }: { name: string; initial: UploadedImage[]; folder?: string }) {
+export function GalleryUploader({ name, initial, folder = "properties", addLabel = "Add photos", hint = "The first photo is the cover image. Use the arrows to reorder. Large photos are resized automatically.", coverLabel = "COVER", maxDim }: { name: string; initial: UploadedImage[]; folder?: string; addLabel?: string; hint?: string; coverLabel?: string | null; maxDim?: number }) {
   const [images, setImages] = useState<UploadedImage[]>(initial);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState("");
@@ -50,7 +48,7 @@ export function GalleryUploader({ name, initial, folder = "properties" }: { name
     setBusy((b) => b + list.length);
     for (const f of list) {
       try {
-        const up = await upload(f, folder);
+        const up = await upload(f, folder, maxDim);
         setImages((imgs) => [...imgs, up]);
       } catch (e) {
         setError(`Couldn't upload ${f.name}: ${e instanceof Error ? e.message : "error"}`);
@@ -74,10 +72,10 @@ export function GalleryUploader({ name, initial, folder = "properties" }: { name
       <input type="hidden" name={name} value={JSON.stringify(images)} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {images.map((im, i) => (
-          <div key={im.url} className={`group relative aspect-[4/3] overflow-hidden rounded-xl bg-stone-200 ${i === 0 ? "ring-2 ring-gold-500" : ""}`}>
+          <div key={im.url} className={`group relative aspect-[4/3] overflow-hidden rounded-xl ${coverLabel ? "bg-stone-200" : "bg-white ring-1 ring-stone-200"} ${i === 0 && coverLabel ? "ring-2 ring-gold-500" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={im.url} alt="" className="h-full w-full object-cover" />
-            {i === 0 && <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-ink"><Star className="h-3 w-3" /> COVER</span>}
+            <img src={im.url} alt="" className={`h-full w-full ${coverLabel ? "object-cover" : "object-contain p-1"}`} />
+            {i === 0 && coverLabel && <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-ink"><Star className="h-3 w-3" /> {coverLabel}</span>}
             <div className="absolute inset-x-2 bottom-2 flex justify-between opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
               <div className="flex gap-1">
                 <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="grid h-7 w-7 place-items-center rounded-full bg-white/90 disabled:opacity-40" aria-label="Move left"><ChevronLeft className="h-4 w-4" /></button>
@@ -91,13 +89,13 @@ export function GalleryUploader({ name, initial, folder = "properties" }: { name
           <div key={`busy-${i}`} className="grid aspect-[4/3] place-items-center rounded-xl bg-stone-100"><Loader2 className="h-5 w-5 animate-spin text-gold-600" /></div>
         ))}
         <button type="button" onClick={() => input.current?.click()} className="grid aspect-[4/3] place-items-center rounded-xl border-2 border-dashed border-stone-300 text-stone-500 transition hover:border-gold-400 hover:text-gold-700">
-          <span className="flex flex-col items-center gap-1 text-xs font-semibold"><ImagePlus className="h-6 w-6" /> Add photos</span>
+          <span className="flex flex-col items-center gap-1 text-xs font-semibold"><ImagePlus className="h-6 w-6" /> {addLabel}</span>
         </button>
       </div>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
-      <p className="mt-2 text-xs text-stone-500">The first photo is the cover image. Use the arrows to reorder. Large photos are resized automatically.</p>
+      <p className="mt-2 text-xs text-stone-500">{hint}</p>
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
-      {busy > 0 && <p className="mt-2 text-xs text-gold-700">Uploading {busy} photo{busy > 1 ? "s" : ""}… please wait before saving.</p>}
+      {busy > 0 && <p className="mt-2 text-xs text-gold-700">Uploading {busy} file{busy > 1 ? "s" : ""}… please wait before saving.</p>}
     </div>
   );
 }

@@ -106,6 +106,19 @@ export async function deleteLocation(form: FormData) {
 
 // ------------------------------------------------------------- properties
 interface ImageInput { url: string; storage_path?: string | null; alt?: string | null }
+interface VideoInput { type: "youtube" | "file" | "link"; url: string; storage_path?: string | null }
+
+function parseVideos(form: FormData): VideoInput[] {
+  try {
+    const list = JSON.parse(String(form.get("videos") ?? "[]")) as VideoInput[];
+    return list
+      .filter((v) => v && typeof v.url === "string" && /^https?:\/\//.test(v.url))
+      .map((v): VideoInput => ({ type: v.type === "file" || v.type === "youtube" ? v.type : "link", url: v.url.trim(), storage_path: v.storage_path ?? null }))
+      .slice(0, 12);
+  } catch {
+    return [];
+  }
+}
 
 export async function saveProperty(_prev: FormState, form: FormData): Promise<FormState> {
   let savedId: string;
@@ -134,9 +147,15 @@ export async function saveProperty(_prev: FormState, form: FormData): Promise<Fo
       short_description: str(form, "short_description"),
       description: str(form, "description"),
       price: numOrNull(form, "price"),
+      price_max: numOrNull(form, "price_max"),
       price_label: str(form, "price_label"),
       size_value: numOrNull(form, "size_value"),
-      size_unit: numOrNull(form, "size_value") != null ? sizeUnit ?? "sq_yd" : null,
+      size_max: numOrNull(form, "size_max"),
+      size_unit: numOrNull(form, "size_value") != null || numOrNull(form, "size_max") != null ? sizeUnit ?? "sq_yd" : null,
+      rate: numOrNull(form, "rate"),
+      rate_max: numOrNull(form, "rate_max"),
+      rate_unit: numOrNull(form, "rate") != null || numOrNull(form, "rate_max") != null ? str(form, "rate_unit") ?? "sq_ft" : null,
+      videos: parseVideos(form),
       facing: str(form, "facing"),
       road_width: str(form, "road_width"),
       dimensions: str(form, "dimensions"),
@@ -153,7 +172,10 @@ export async function saveProperty(_prev: FormState, form: FormData): Promise<Fo
       is_demo: false,
     };
 
+    let prevVideoPaths: string[] = [];
     if (id) {
+      const { data: prev } = await supabase.from("properties").select("videos").eq("id", id).maybeSingle();
+      prevVideoPaths = ((prev?.videos ?? []) as VideoInput[]).map((v) => v.storage_path).filter((p): p is string => !!p);
       const { error } = await supabase.from("properties").update(row).eq("id", id);
       if (error) return fail(error.message);
       savedId = id;
@@ -163,20 +185,26 @@ export async function saveProperty(_prev: FormState, form: FormData): Promise<Fo
       savedId = data.id;
     }
 
-    // Replace image list (order = array order)
-    let images: ImageInput[] = [];
-    try { images = JSON.parse(String(form.get("images") ?? "[]")); } catch { images = []; }
+    // Replace photo + floor-plan lists (order = array order)
+    const parse = (k: string): ImageInput[] => { try { return JSON.parse(String(form.get(k) ?? "[]")); } catch { return []; } };
+    const photos = parse("images"), plans = parse("floor_plans");
     const { data: existing } = await supabase.from("property_images").select("storage_path").eq("property_id", savedId);
-    const keep = new Set(images.map((i) => i.storage_path).filter(Boolean));
+    const keep = new Set([...photos, ...plans].map((i) => i.storage_path).filter(Boolean));
     const removed = (existing ?? []).map((e) => e.storage_path).filter((p): p is string => !!p && !keep.has(p));
     await supabase.from("property_images").delete().eq("property_id", savedId);
-    if (images.length) {
-      const { error } = await supabase.from("property_images").insert(
-        images.map((im, i) => ({ property_id: savedId, url: im.url, storage_path: im.storage_path ?? null, alt: im.alt ?? title, sort_order: i })),
-      );
+    const rows = [
+      ...photos.map((im, i) => ({ property_id: savedId, url: im.url, storage_path: im.storage_path ?? null, alt: im.alt ?? title, sort_order: i, kind: "photo" })),
+      ...plans.map((im, i) => ({ property_id: savedId, url: im.url, storage_path: im.storage_path ?? null, alt: `${title} floor plan ${i + 1}`, sort_order: i, kind: "floor_plan" })),
+    ];
+    if (rows.length) {
+      const { error } = await supabase.from("property_images").insert(rows);
       if (error) return fail(`Saved, but images failed: ${error.message}`);
     }
-    if (removed.length) await supabase.storage.from(STORAGE_BUCKET).remove(removed);
+    // Remove uploaded files that were taken out of the form (images and videos)
+    const keptVideos = new Set(parseVideos(form).map((v) => v.storage_path).filter(Boolean));
+    const prevVideos = (prevVideoPaths ?? []).filter((p) => !keptVideos.has(p));
+    const toRemove = [...removed, ...prevVideos];
+    if (toRemove.length) await supabase.storage.from(STORAGE_BUCKET).remove(toRemove);
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Could not save property.");
   }
@@ -188,7 +216,11 @@ export async function deleteProperty(form: FormData) {
   const { supabase } = await requireAdmin();
   const id = String(form.get("id"));
   const { data: imgs } = await supabase.from("property_images").select("storage_path").eq("property_id", id);
-  const paths = (imgs ?? []).map((i) => i.storage_path).filter((p): p is string => !!p);
+  const { data: prop } = await supabase.from("properties").select("videos").eq("id", id).maybeSingle();
+  const paths = [
+    ...(imgs ?? []).map((i) => i.storage_path),
+    ...((prop?.videos ?? []) as VideoInput[]).map((v) => v.storage_path),
+  ].filter((p): p is string => !!p);
   await supabase.from("properties").delete().eq("id", id);
   if (paths.length) await supabase.storage.from(STORAGE_BUCKET).remove(paths);
   refreshSite();

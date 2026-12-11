@@ -42,6 +42,9 @@ export default function Footer({ settings }: { settings: SiteSettings }) {
             {settings.email && <li className="flex gap-3"><Mail className="h-4 w-4 flex-none text-gold-500" /><a href={`mailto:${settings.email}`} className="hover:text-white">{settings.email}</a></li>}
             {settings.address && <li className="flex gap-3"><MapPin className="h-4 w-4 flex-none text-gold-500" /><span>{settings.address}</span></li>}
           </ul>
+          {(settings.phone || settings.email) && (
+            <p className="mt-5 text-xs leading-relaxed text-white/45">Tap the phone number to call us directly, or tap the email ID to send us a mail.</p>
+          )}
         </div>
       </div>
       <div className="border-t border-white/10">

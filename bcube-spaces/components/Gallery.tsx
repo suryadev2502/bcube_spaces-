@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, ImageOff, Maximize2, X } from "lucide-react"
 import SmartImage from "./SmartImage";
 import type { PropertyImage } from "@/lib/types";
 
-export default function Gallery({ images, title }: { images: PropertyImage[]; title: string }) {
+export default function Gallery({ images, title, fit = "cover" }: { images: PropertyImage[]; title: string; fit?: "cover" | "contain" }) {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const [open, setOpen] = useState(false);
@@ -59,7 +59,7 @@ export default function Gallery({ images, title }: { images: PropertyImage[]; ti
         onDragEnd={(_, info) => { if (info.offset.x < -60) go(1); else if (info.offset.x > 60) go(-1); }}
         className="absolute inset-0"
       >
-        <SmartImage src={img.url} alt={img.alt ?? title} fill priority={index === 0} sizes={big ? "100vw" : "(min-width:1024px) 66vw, 100vw"} className={big ? "object-contain" : "object-cover"} draggable={false} />
+        <SmartImage src={img.url} alt={img.alt ?? title} fill priority={index === 0} sizes={big ? "100vw" : "(min-width:1024px) 66vw, 100vw"} className={big || fit === "contain" ? `object-contain ${!big && fit === "contain" ? "p-3" : ""}` : "object-cover"} draggable={false} />
       </motion.div>
     </AnimatePresence>
   );
@@ -73,7 +73,7 @@ export default function Gallery({ images, title }: { images: PropertyImage[]; ti
 
   return (
     <div>
-      <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-stone-200">
+      <div className={`relative aspect-[16/10] overflow-hidden rounded-3xl ${fit === "contain" ? "bg-white ring-1 ring-stone-200" : "bg-stone-200"}`}>
         <button className="absolute inset-0 z-[1] cursor-zoom-in" onClick={() => setOpen(true)} aria-label="Open full-screen gallery" />
         <Slide />
         <Arrows />
@@ -86,7 +86,7 @@ export default function Gallery({ images, title }: { images: PropertyImage[]; ti
         <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
           {images.map((im, i) => (
             <button key={im.id} onClick={() => { setDir(i > index ? 1 : -1); setIndex(i); }} aria-label={`Show image ${i + 1}`} className={`relative aspect-[4/3] w-24 flex-none overflow-hidden rounded-xl transition sm:w-28 ${i === index ? "ring-2 ring-gold-500 ring-offset-2" : "opacity-60 hover:opacity-100"}`}>
-              <SmartImage src={im.url} alt="" fill sizes="112px" className="object-cover" />
+              <SmartImage src={im.url} alt="" fill sizes="112px" className={fit === "contain" ? "bg-white object-contain" : "object-cover"} />
             </button>
           ))}
         </div>

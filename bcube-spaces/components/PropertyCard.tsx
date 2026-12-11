@@ -27,8 +27,9 @@ export default function PropertyCard({ property: p, showDescription = false, pri
         <Link href={href}>
           <h3 className="text-[22px] leading-tight text-ink transition-colors group-hover:text-gold-700">{p.title}</h3>
         </Link>
-        <p className="mt-2 flex items-center gap-1.5 text-sm text-stone-500">
-          <MapPin className="h-3.5 w-3.5 text-gold-600" /> {p.location.name}, Hyderabad
+        <p className="mt-2 flex items-center gap-1.5 text-[15px] font-bold text-ink">
+          <MapPin className="h-4 w-4 flex-none text-gold-600" strokeWidth={2.4} />
+          <span>{p.location.name}<span className="font-medium text-stone-500">, Hyderabad</span></span>
         </p>
         {showDescription && p.short_description && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-500">{p.short_description}</p>}
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-stone-100 pt-4">

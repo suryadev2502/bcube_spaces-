@@ -33,6 +33,13 @@ export interface PropertyImage {
   storage_path?: string | null;
   alt: string | null;
   sort_order: number;
+  kind?: "photo" | "floor_plan";
+}
+
+export interface PropertyVideo {
+  type: "youtube" | "file" | "link";
+  url: string;
+  storage_path?: string | null;
 }
 
 export interface Property {
@@ -45,9 +52,16 @@ export interface Property {
   description: string | null;
   price: number | null;
   price_label: string | null;
+  price_max: number | null;
   size_value: number | null;
+  size_max: number | null;
   size_unit: SizeUnit | null;
   size_sqyd: number | null;
+  size_max_sqyd: number | null;
+  rate: number | null;
+  rate_max: number | null;
+  rate_unit: SizeUnit | null;
+  videos: PropertyVideo[];
   facing: string | null;
   road_width: string | null;
   dimensions: string | null;
@@ -66,7 +80,9 @@ export interface Property {
   updated_at: string;
   location: Pick<Location, "id" | "name" | "slug" | "zone">;
   category: Pick<Category, "id" | "name" | "slug" | "grp">;
+  /** Photos only (cover = first). */
   images: PropertyImage[];
+  floor_plans: PropertyImage[];
 }
 
 export interface Enquiry {

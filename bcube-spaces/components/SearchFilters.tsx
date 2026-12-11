@@ -37,9 +37,9 @@ export default function SearchFilters({ locations }: { locations: { name: string
   return (
     <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-ink/5 sm:p-6">
       <form onSubmit={(e) => { e.preventDefault(); update({ q: q.trim() || null }); }} className="flex gap-2">
-        <label className="flex flex-1 items-center gap-3 rounded-full bg-stone-100 px-5 py-3 focus-within:ring-2 focus-within:ring-gold-300">
+        <label className="flex flex-1 items-center gap-3 rounded-full bg-stone-100 px-5 py-3 focus-within:bg-white focus-within:ring-1 focus-within:ring-stone-300">
           <Search className="h-4 w-4 text-gold-600" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by property name, area or type" className="w-full bg-transparent text-sm outline-none" aria-label="Search properties" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by property name, area or type" className="bare-input w-full bg-transparent text-sm" aria-label="Search properties" />
         </label>
         <button className="btn-dark !px-5" type="submit">{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}</button>
       </form>

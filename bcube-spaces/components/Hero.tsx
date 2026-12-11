@@ -65,16 +65,16 @@ export default function Hero({ image, locations }: Props) {
         >
           <label className="flex items-center gap-3 rounded-full bg-white px-5 py-3.5 text-ink">
             <Search className="h-4 w-4 flex-none text-gold-600" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search properties or areas" className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400" aria-label="Search properties" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search properties or areas" className="bare-input w-full bg-transparent text-sm placeholder:text-stone-400" aria-label="Search properties" />
           </label>
           <label className="flex items-center gap-2 rounded-full bg-white px-5 py-3.5 text-ink">
             <MapPin className="h-4 w-4 flex-none text-gold-600" />
-            <select value={location} onChange={(e) => setLocation(e.target.value)} className="w-full bg-transparent text-sm outline-none" aria-label="Location">
+            <select value={location} onChange={(e) => setLocation(e.target.value)} className="bare-input w-full bg-transparent text-sm" aria-label="Location">
               <option value="">All locations</option>
               {locations.map((l) => <option key={l.slug} value={l.slug}>{l.name}</option>)}
             </select>
           </label>
-          <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-full bg-white px-5 py-3.5 text-sm text-ink outline-none" aria-label="Property type">
+          <select value={type} onChange={(e) => setType(e.target.value)} className="bare-input rounded-full bg-white px-5 py-3.5 text-sm text-ink" aria-label="Property type">
             <option value="">All property types</option>
             {TYPE_FILTERS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
           </select>

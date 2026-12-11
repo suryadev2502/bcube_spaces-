@@ -5,10 +5,10 @@ import { Loader2, Save } from "lucide-react";
 import { saveProperty, type FormState } from "@/app/admin/actions";
 import { GalleryUploader } from "./ImageUploader";
 import CoordinateField from "./CoordinateField";
+import VideoField from "./VideoField";
+import FacingPicker from "./FacingPicker";
 import { SIZE_UNITS, ZONES } from "@/lib/config";
 import type { Category, Location, Property } from "@/lib/types";
-
-const FACINGS = ["East", "West", "North", "South", "North-East", "North-West", "South-East", "South-West"];
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -95,27 +95,63 @@ export default function PropertyForm({ property: p, locations, categories }: { p
         <GalleryUploader name="images" initial={(p?.images ?? []).map((i) => ({ url: i.url, storage_path: i.storage_path ?? null, alt: i.alt }))} />
       </Section>
 
-      <Section title="Price & size">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Price (₹, numbers only)" name="price" type="number" defaultValue={p?.price} placeholder="e.g. 4500000" />
-          <Field label="Price text (optional)" name="price_label" defaultValue={p?.price_label} placeholder="e.g. Contact for Price" />
+      <Section title="Floor plan / Blueprint" hint="Upload layout plans, floor plans or site blueprints (JPG or PNG). If your plan is a PDF, export or screenshot each page as an image.">
+        <GalleryUploader
+          name="floor_plans"
+          folder="floor-plans"
+          addLabel="Add floor plan"
+          coverLabel={null}
+          maxDim={3200}
+          hint="Shown in a separate “Floor Plans” section on the property page, with full-screen zoom. Use the arrows to reorder."
+          initial={(p?.floor_plans ?? []).map((i) => ({ url: i.url, storage_path: i.storage_path ?? null, alt: i.alt }))}
+        />
+      </Section>
+
+      <Section title="Videos" hint="Walkthroughs, drone shots or site visit videos. Clients can watch them on the property page.">
+        <VideoField name="videos" initial={p?.videos ?? []} />
+      </Section>
+
+      <Section title="Price & size" hint="Fill only “From” for a single value, or both “From” and “To” for a range (e.g. different unit sizes).">
+        <div>
+          <p className="label">Price (₹, numbers only)</p>
+          <div className="grid grid-cols-2 gap-3">
+            <input name="price" type="number" step="any" min="0" defaultValue={p?.price ?? ""} placeholder="From, e.g. 16000000" className="input" aria-label="Price from" />
+            <input name="price_max" type="number" step="any" min="0" defaultValue={p?.price_max ?? ""} placeholder="To (optional), e.g. 22000000" className="input" aria-label="Price to" />
+          </div>
+          <p className="mt-1.5 text-xs text-stone-500">₹ 1 Cr = 10000000 · ₹ 1 L = 100000</p>
         </div>
-        <p className="-mt-2 text-xs text-stone-500">If “Price text” is filled, it’s shown instead of the number. Leave both empty to show “Price on Request”.</p>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Plot / flat size" name="size_value" type="number" defaultValue={p?.size_value} placeholder="e.g. 300" />
-          <div>
-            <label className="label" htmlFor="size_unit">Unit</label>
-            <select id="size_unit" name="size_unit" defaultValue={p?.size_unit ?? "sq_yd"} className="input">
+        <Field label="Price text (optional)" name="price_label" defaultValue={p?.price_label} placeholder="e.g. Contact for Price" />
+        <p className="-mt-2 text-xs text-stone-500">If “Price text” is filled, it’s shown instead of the numbers. Leave everything empty to show “Price on Request”.</p>
+
+        <div>
+          <p className="label">Plot / flat size</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <input name="size_value" type="number" step="any" min="0" defaultValue={p?.size_value ?? ""} placeholder="From, e.g. 1650" className="input" aria-label="Size from" />
+            <input name="size_max" type="number" step="any" min="0" defaultValue={p?.size_max ?? ""} placeholder="To (optional), e.g. 2100" className="input" aria-label="Size to" />
+            <select name="size_unit" defaultValue={p?.size_unit ?? "sq_yd"} className="input col-span-2 sm:col-span-1" aria-label="Size unit">
               {SIZE_UNITS.map((u) => <option key={u.key} value={u.key}>{u.label}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-stone-50 p-4 ring-1 ring-stone-200">
+          <p className="label">Price per Sq. Ft / Sq. Yard / Acre (₹, optional)</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <input name="rate" type="number" step="any" min="0" defaultValue={p?.rate ?? ""} placeholder="From, e.g. 9500" className="input" aria-label="Rate from" />
+            <input name="rate_max" type="number" step="any" min="0" defaultValue={p?.rate_max ?? ""} placeholder="To (optional), e.g. 10200" className="input" aria-label="Rate to" />
+            <select name="rate_unit" defaultValue={p?.rate_unit ?? "sq_ft"} className="input col-span-2 sm:col-span-1" aria-label="Rate unit">
+              <option value="sq_ft">per Sq. Ft</option>
+              <option value="sq_yd">per Sq. Yard</option>
+              <option value="acre">per Acre</option>
+              <option value="gunta">per Gunta</option>
             </select>
           </div>
         </div>
       </Section>
 
       <Section title="Specifications">
-        <datalist id="facings">{FACINGS.map((f) => <option key={f} value={f} />)}</datalist>
+        <FacingPicker name="facing" initial={p?.facing ?? null} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Facing" name="facing" defaultValue={p?.facing} list="facings" placeholder="e.g. East" />
           <Field label="Road width / access" name="road_width" defaultValue={p?.road_width} placeholder="e.g. 40 ft" />
           <Field label="Dimensions" name="dimensions" defaultValue={p?.dimensions} placeholder="e.g. 45 ft × 60 ft" />
           <Field label="Floor details" name="floor_details" defaultValue={p?.floor_details} placeholder="e.g. 12th floor of 30" />
