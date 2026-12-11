@@ -1,5 +1,7 @@
+
 "use server";
-import { isSupabaseConfigured } from "@/lib/config";
+import { isSupabaseConfigured, SITE_URL } from "@/lib/config";
+import { notifyNewEnquiry } from "@/lib/notify";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export interface EnquiryState {
@@ -43,6 +45,17 @@ export async function submitEnquiry(_prev: EnquiryState, form: FormData): Promis
   if (error) {
     console.error("[enquiry] insert failed:", error.message);
     return { ok: false, message: "Sorry, something went wrong. Please call or WhatsApp us instead." };
+  }
+  // Alert the owner by email / WhatsApp (if configured). Never blocks the visitor.
+  try {
+    let propertyUrl: string | null = null;
+    if (UUID.test(propertyId)) {
+      const { data } = await createPublicClient().from("properties").select("slug").eq("id", propertyId).maybeSingle();
+      if (data?.slug) propertyUrl = `${SITE_URL}/properties/${data.slug}`;
+    }
+    await notifyNewEnquiry({ name, phone, message: message || null, propertyTitle, propertyUrl, source });
+  } catch (e) {
+    console.error("[enquiry] notify failed:", e instanceof Error ? e.message : e);
   }
   return { ok: true, message: "Thank you! Our team will contact you shortly." };
 }
